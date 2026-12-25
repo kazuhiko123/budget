@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<nav><a href="/?month={{ month }}">← Журнал операций</a><a href="/export">Скачать Excel</a></nav>
+<div class="bar"><h1>Анализ бюджета</h1>
+<form><input aria-label="Месяц отчёта" name="month" type="month" required value="{{ month }}"><button>Показать</button></form></div>
+<div class="stats">
+<section>Доходы за всё время<b>{{ all_income|rub }} ₽</b></section>
+<section>Расходы за всё время<b>{{ all_cost|rub }} ₽</b></section>
+<section class="balance">Накопления за всё время<b>{{ (all_income-all_cost)|rub }} ₽</b></section>
+</div>
+<div class="report">
+<section><h2>Повседневные расходы · {{ month }}</h2>
+<p>За месяц <strong>{{ daily_total|rub }} ₽</strong></p>
+{% if last %}<p>В среднем за день по {{ last.strftime('%d.%m') }} включительно</p>
+<b class="{{ 'negative' if per_day > daily_limit else 'positive' }}">{{ per_day|rub }} ₽</b> при лимите {{ daily_limit }} ₽
+{% else %}<p>В этом месяце записей пока нет.</p>{% endif %}
+<p>Остаток на продукты при {{ food_limit }} ₽ в день</p><b class="{{ 'negative' if food_left < 0 else 'positive' }}">{{ food_left|rub }} ₽</b>
+<small>С начала выбранного месяца по сегодняшний день или до конца прошедшего месяца.</small></section>
+<section><h2>Динамика за полгода</h2>
+<small>Повседневные расходы · линия под полосой показывает среднее за последние 6 месяцев учёта</small>
+{% for point in series %}<div class="trend">
+<span>{{ point.month.strftime('%m.%y') }}</span>
+<div><div class="meter" style="width:{{ point.daily*100/peak }}%"></div>
+<div class="mean" style="width:{{ point.average*100/peak }}%"></div></div>
+<span>{{ point.daily|rub }} ₽<small>ср. {{ point.average|rub }}</small></span></div>{% endfor %}
+</section>
+<section><h2>Повседневные расходы по дням</h2>
+{% for name,value in weekday %}<div class="trend"><span>{{ name }}</span>
+<div><div class="meter" style="width:{{ value*100/daily_total if daily_total else 0 }}%"></div></div>
+<span>{{ value|rub }} ₽ · {{ (value*100/daily_total)|round(1) if daily_total else 0 }}%</span></div>{% endfor %}
+<p>Будни · {{ workdays|rub }} ₽</p>Выходные · {{ weekend|rub }} ₽</section>
+<section><h2>Категории · {{ month }}</h2>
+{% for label,values in ranking if values[start] %}
+<div class="trend category"><span>{{ label }}</span><span>{{ values[start]|rub }} ₽ · {{ (100*values[start]/daily_total)|round(1) }}%</span></div>
+<div class="meter" style="width:{{ values[start]*100/daily_total }}%"></div>
+{% else %}Нет повседневных расходов{% endfor %}</section>
+</div>
+<section class="wide"><h2>Доходы и расходы по месяцам · ₽</h2>
+<table><thead><tr><th>Месяц</th><th>Повседневные</th><th>Крупные</th><th>Квартира</th><th>Расходы</th><th>Доходы</th><th>Разница</th><th>Накоплено</th></tr></thead>
+<tbody>{% for item in history %}<tr>
+<td><a href="?month={{ item.month.strftime('%Y-%m') }}">{{ item.month.strftime('%m.%Y') }}</a></td>
+{% for s in ['Повседневные','Крупные','Квартира'] %}<td>{{ item.sums[s]|rub }}</td>{% endfor %}
+<td>{{ item.expense|rub }}</td><td>{{ item.income|rub }}</td><td>{{ item.delta|rub }}</td>
+<td>{{ (item.rate|round(1)) ~ '%' if item.rate is not none else '—' }}</td></tr>{% endfor %}</tbody></table>
+</section>
+<section class="wide"><h2>Повседневные расходы по категориям · ₽</h2>
+<table><thead><tr><th>Категория</th>{% for p in series %}<th>{{ p.month.strftime('%m.%y') }}</th>{% endfor %}</tr></thead>
+<tbody>{% for label,values in ranking %}<tr><td>{{ label }}</td>{% for p in series %}<td>{{ values[p.month]|rub }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></section>
+{% endblock %}

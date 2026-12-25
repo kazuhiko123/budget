@@ -1,0 +1,10 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Общий счёт · Семейный бюджет</title>
+<link rel="stylesheet" href="/static/style.css">
+</head><body><main>
+<header><strong>Общий счёт</strong>
+{% if user %}<form action="/exit" method="post">{{ user.login }} <button class="light">Выйти</button></form>{% endif %}</header>
+{% block content %}{% endblock %}
+</main></body></html>

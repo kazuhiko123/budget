@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<nav><a href="/report?month={{ month }}">Анализ и динамика</a><a href="/export">Скачать Excel</a></nav>
+{% if added is not none %}<p role="status">Добавлено операций из Excel — {{ added }}</p>
+{% elif saved %}<p role="status">Изменения сохранены</p>{% endif %}
+<div class="bar"><h1>Бюджет за месяц</h1>
+<form><input aria-label="Месяц" type="month" name="month" value="{{ month }}" required><button class="light">Показать</button></form></div>
+<div class="stats">
+<section>Доходы<b>{{ income|rub }} ₽</b></section>
+<section>Расходы<b>{{ cost|rub }} ₽</b></section>
+<section class="balance">Разница<b>{{ (income-cost)|rub }} ₽</b></section>
+</div>
+<div class="layout"><aside>
+<section>
+{% set can_edit = not selected or user.role=='owner' or selected.member_id==user.id %}
+<h2>{{ ('Изменить операцию' if can_edit else 'Операция') if selected else 'Новая операция' }}</h2>
+<form class="stack" action="/save" method="post">
+<input type="hidden" name="key" value="{{ selected.id if selected else 0 }}">
+<fieldset {% if not can_edit %}disabled{% endif %}>
+<label>Сумма, ₽<input name="amount" inputmode="decimal" required placeholder="0,00" value="{{ selected.amount if selected else '' }}"></label>
+<label>Раздел<select name="section" id="section">
+{% for s in sections %}<option {% if selected and selected.section==s %}selected{% endif %}>{{ s }}</option>{% endfor %}
+</select></label>
+<label>Категория<input id="category" name="category" list="suggestions" required maxlength="100" placeholder="Выбрать или ввести" value="{{ selected.category if selected else '' }}"></label>
+<datalist id="suggestions"></datalist><div id="quick"></div>
+<label>Дата<input type="date" name="happened" required value="{{ selected.happened if selected else today }}"></label>
+<label>Комментарий<input name="note" maxlength="500" value="{{ selected.note if selected else '' }}"></label>
+</fieldset>
+{% if can_edit %}<button>{{ 'Сохранить' if selected else 'Добавить операцию' }}</button>{% endif %}
+</form>
+{% if selected %}<p>Автор — {{ selected.login }} · {{ selected.account }}</p>
+<a href="/?month={{ month }}">Закрыть</a>
+{% if can_edit %}<form method="post" action="/remove/{{ selected.id }}" onsubmit="return confirm('Удалить запись?')"><button class="light negative">Удалить</button></form>{% endif %}
+{% endif %}
+</section>
+{% if user.role=='owner' %}
+<section><details {% if not months %}open{% endif %}><summary>Импорт из Excel</summary>
+<form class="stack" action="/import" method="post" enctype="multipart/form-data">
+<input type="file" name="file" required accept=".xlsx"><button>Загрузить операции</button></form></details>
+<details><summary>Пригласить в семью</summary><p>Код для регистрации участника</p><code>{{ user.invite }}</code></details></section>
+{% endif %}</aside>
+<section class="journal"><h2>Операции · {{ rows|length }}</h2>
+<div class="breakdown">{% for s in sections if s!='Доходы' %}<div>{{ s }}<strong>{{ amounts.get(s,0)|rub }} ₽</strong></div>{% endfor %}</div>
+{% if rows %}
+<table><thead><tr><th>Дата</th><th>Категория</th><th>Сумма, ₽</th></tr></thead><tbody>
+{% for r in rows %}
+<tr><td>{{ r.happened.strftime('%d.%m') }}</td>
+<td><a href="/?month={{ month }}&key={{ r.id }}">{{ r.category }}</a><small>{{ r.section }}{% if r.note %} · {{ r.note }}{% endif %}</small></td>
+<td class="{{ 'positive' if r.income else '' }}">{{ '+' if r.income else '−' }}{{ r.amount|rub }}</td></tr>
+{% endfor %}</tbody></table>
+{% else %}<p>За этот месяц записей пока нет.</p>{% endif %}
+</section></div>
+<script src="/static/budget.js"></script>
+{% endblock %}

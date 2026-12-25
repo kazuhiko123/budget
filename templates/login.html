@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="login"><h1>Семейный бюджет</h1>
+<form class="stack" action="/auth" method="post">
+<label>Логин<input required name="login" minlength="3" maxlength="40" autocomplete="username"></label>
+<label>Пароль<input required type="password" name="password" minlength="8" maxlength="128" placeholder="От 8 символов"></label>
+<button name="action" value="login">Войти</button>
+<details><summary>Создать аккаунт</summary>
+<p>Для нового бюджета оставьте код пустым. Для присоединения к семье введите код владельца.</p>
+<label>Код семьи<input name="invite" maxlength="64"></label>
+<button name="action" value="register">Зарегистрироваться</button></details>
+</form></section>{% endblock %}
